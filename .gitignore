@@ -1,0 +1,20 @@
+# Secrets
+.env
+
+# Database / runtime data
+data/*.sqlite3
+data/*.db
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
