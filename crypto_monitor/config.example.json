@@ -1,0 +1,45 @@
+{
+  "symbols": ["BTCUSDT", "ETHUSDT"],
+  "interval": "1m",
+  "source": "auto",
+  "alert_interval": 30,
+  "candles_limit": 200,
+
+  "enabled_indicators": ["ema", "rsi", "bbands", "macd", "volume"],
+
+  "ema_fast": 12,
+  "ema_slow": 26,
+  "rsi_period": 14,
+  "rsi_oversold": 30,
+  "rsi_overbought": 70,
+  "bb_period": 20,
+  "bb_std": 2.0,
+  "bb_squeeze_pct": 0.05,
+  "macd_fast": 12,
+  "macd_slow": 26,
+  "macd_signal": 9,
+  "stoch_k": 14,
+  "stoch_d": 3,
+  "volume_lookback": 20,
+  "volume_spike_mult": 2.0,
+
+  "color": true,
+  "sound": true,
+  "clear_screen": true,
+  "log_file": "alerts.log",
+
+  "max_retries": 4,
+  "retry_backoff": 2.0,
+  "request_timeout": 10.0,
+
+  "notifiers": {
+    "discord_webhook": null,
+    "telegram_bot_token": null,
+    "telegram_chat_id": null,
+    "email_smtp_host": null,
+    "email_smtp_port": 587,
+    "email_user": null,
+    "email_password": null,
+    "email_to": null
+  }
+}

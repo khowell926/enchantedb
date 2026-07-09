@@ -55,6 +55,21 @@ moves and pricing those bets, backed by **live Coinbase data** (no API key).
 All the maths lives in the dependency-light `crypto/` package and is unit-tested
 offline (`python tests/test_crypto.py`).
 
+### Standalone terminal monitor — `crypto_monitor/`
+
+For traders who want live **30-second scalping alerts** outside Discord, the repo
+also ships a self-contained CLI tool: real-time EMA/RSI/Bollinger/MACD/volume
+alerts with a colored terminal dashboard, file logging, backtesting, optional
+Discord/Telegram/email push, and a bonus Streamlit web UI. It pulls candles from
+Binance (CCXT/CoinGecko fallback) and runs independently of the bot.
+
+```bash
+python -m crypto_monitor --symbols BTCUSDT ETHUSDT --interval 1m
+python -m crypto_monitor --backtest --synthetic      # offline demo
+```
+
+See [`crypto_monitor/README.md`](crypto_monitor/README.md) for full docs.
+
 ## Setup
 
 ### 1. Create the bot application
