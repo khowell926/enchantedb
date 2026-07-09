@@ -18,8 +18,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--symbols", nargs="+", metavar="SYM",
                    help="Symbols to watch, e.g. BTCUSDT ETHUSDT.")
     p.add_argument("--interval", help="Candle timeframe, e.g. 1m, 5m, 1h.")
-    p.add_argument("--source", choices=["auto", "binance", "ccxt", "coingecko"],
-                   help="Data source (default auto).")
+    p.add_argument("--source",
+                   choices=["auto", "coinbase", "binanceus", "binance", "ccxt",
+                            "coingecko"],
+                   help="Data source (default auto; Coinbase leads — US-friendly).")
     p.add_argument("--alert-interval", type=int, dest="alert_interval",
                    help="Seconds between refreshes (default 30).")
     p.add_argument("--indicators", nargs="+", dest="enabled_indicators",

@@ -39,7 +39,7 @@ class Config:
     # --- market / data ----------------------------------------------------
     symbols: list[str] = field(default_factory=lambda: ["BTCUSDT"])
     interval: str = "1m"                    # candle timeframe
-    source: str = "auto"                    # auto | binance | ccxt | coingecko
+    source: str = "auto"                    # auto|coinbase|binanceus|binance|ccxt|coingecko
     candles_limit: int = 200                # how many candles to keep in memory
     alert_interval: int = 30                # seconds between loop iterations
 

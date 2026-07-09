@@ -41,7 +41,9 @@ def main() -> None:
         symbols_raw = st.text_input("Symbols (comma-separated)", "BTCUSDT,ETHUSDT")
         interval = st.selectbox("Interval", ["1m", "5m", "15m", "1h"], index=0)
         refresh = st.number_input("Refresh seconds", 5, 300, 30, step=5)
-        source = st.selectbox("Source", ["auto", "binance", "ccxt", "coingecko"])
+        source = st.selectbox(
+            "Source", ["auto", "coinbase", "binanceus", "binance", "ccxt",
+                       "coingecko"])
         run = st.toggle("Live", value=True)
 
     symbols = [s.strip().upper() for s in symbols_raw.split(",") if s.strip()]

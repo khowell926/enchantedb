@@ -35,6 +35,10 @@ _COINGECKO_IDS = {
 _CG_DAYS = {"1m": 1, "3m": 1, "5m": 1, "15m": 1, "30m": 1,
             "1h": 7, "4h": 14, "1d": 30}
 
+# Coinbase supports a fixed set of candle granularities (seconds).
+_COINBASE_GRAN = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600,
+                  "6h": 21600, "1d": 86400}
+
 
 class FetchError(RuntimeError):
     """Raised when a data source cannot return usable candles."""
@@ -143,6 +147,68 @@ class BinanceFetcher(BaseFetcher):
         return float(data["price"])
 
 
+def coinbase_normalize(rows: list) -> list:
+    """Reorder Coinbase ``[time(s), low, high, open, close, volume]`` candles
+    into the normalized ``[time, open, high, low, close, volume]`` layout."""
+    return [[r[0], r[3], r[2], r[1], r[4], r[5]] for r in rows]
+
+
+class BinanceUSFetcher(BinanceFetcher):
+    """Binance.US — same API shape, US-reachable (the .com API 451s in the US)."""
+
+    name = "binanceus"
+    BASE = "https://api.binance.us"
+
+
+class CoinbaseFetcher(BaseFetcher):
+    """Coinbase Exchange public API — keyless, US-reachable, real 1m candles.
+
+    This is the default primary source: it works in essentially every region
+    (unlike Binance.com, which returns HTTP 451 in the US) and returns proper
+    OHLC + volume down to 1-minute granularity.
+    """
+
+    name = "coinbase"
+    BASE = "https://api.exchange.coinbase.com"
+    _UA = {"User-Agent": "crypto_monitor/1.0"}
+
+    def _product(self, symbol: str) -> str:
+        base, quote = split_symbol(symbol)
+        # Coinbase quotes majors in USD; map stablecoin quotes to USD.
+        if quote in ("USDT", "USDC", "BUSD", "USD"):
+            quote = "USD"
+        return f"{base}-{quote}"
+
+    def _get(self, url: str, params: dict | None = None):
+        def call():
+            resp = self.session.get(url, params=params, headers=self._UA,
+                                    timeout=self.config.request_timeout)
+            resp.raise_for_status()
+            return resp.json()
+
+        return _retry(call, retries=self.config.max_retries,
+                      backoff=self.config.retry_backoff)
+
+    def fetch_ohlcv(self, symbol: str) -> pd.DataFrame:
+        gran = _COINBASE_GRAN.get(self.config.interval)
+        if gran is None:
+            raise FetchError(
+                f"Coinbase supports {list(_COINBASE_GRAN)}, not "
+                f"{self.config.interval!r}")
+        product = self._product(symbol)
+        rows = self._get(f"{self.BASE}/products/{product}/candles",
+                         {"granularity": gran})
+        if not isinstance(rows, list) or not rows:
+            raise FetchError(f"no candle data for {product}")
+        df = _rows_to_df(coinbase_normalize(rows), ts_unit="s")
+        return df.tail(self.config.candles_limit)
+
+    def fetch_price(self, symbol: str) -> float:
+        product = self._product(symbol)
+        data = self._get(f"{self.BASE}/products/{product}/ticker")
+        return float(data["price"])
+
+
 class CCXTFetcher(BaseFetcher):
     """Optional source backed by the ``ccxt`` library (many exchanges)."""
 
@@ -210,7 +276,14 @@ class AutoFetcher(BaseFetcher):
 
     def __init__(self, config):
         super().__init__(config)
-        self._chain: list[BaseFetcher] = [BinanceFetcher(config)]
+        # Order matters: Coinbase works in the US and returns real 1m candles,
+        # so it leads. Binance.US next, then Binance.com (451s in the US),
+        # then CoinGecko as a last-resort keyless fallback.
+        self._chain: list[BaseFetcher] = [
+            CoinbaseFetcher(config),
+            BinanceUSFetcher(config),
+            BinanceFetcher(config),
+        ]
         try:
             import ccxt  # noqa: F401
             self._chain.append(CCXTFetcher(config))
@@ -245,6 +318,8 @@ class AutoFetcher(BaseFetcher):
 
 
 _FETCHERS: dict[str, type[BaseFetcher]] = {
+    "coinbase": CoinbaseFetcher,
+    "binanceus": BinanceUSFetcher,
     "binance": BinanceFetcher,
     "ccxt": CCXTFetcher,
     "coingecko": CoinGeckoFetcher,

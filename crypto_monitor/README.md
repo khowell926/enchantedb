@@ -5,9 +5,32 @@ and monitoring — get 30-second signals in a clean colored terminal (or a
 Streamlit web dashboard) without staring at charts all day.
 
 It monitors one or more symbols (BTCUSDT, ETHUSDT, …), pulls OHLCV candles from
-**Binance** (with automatic **CCXT → CoinGecko** fallback), computes a
-configurable set of indicators, and fires **colored + logged + optional
-webhook** alerts only when a signal *changes state* (no spam).
+**Coinbase** (with automatic **Binance.US → Binance → CoinGecko** fallback),
+computes a configurable set of indicators, and fires **colored + logged +
+optional webhook** alerts only when a signal *changes state* (no spam).
+
+## ⚡ Quick start (≈ 3 minutes)
+
+```bash
+# from the repo root (needs Python 3.11+)
+./crypto_monitor/run.sh
+```
+
+That's it — the script builds a virtualenv, installs deps, and starts watching
+**BTC + ETH on 1-minute candles**. Press **Ctrl+C** to stop. Alerts also append
+to `alerts.log`.
+
+Prefer to do it manually, or on Windows?
+
+```bash
+python -m pip install -r crypto_monitor/requirements.txt
+python -m crypto_monitor --symbols BTCUSDT --interval 1m
+```
+
+> 🇺🇸 **US users:** Binance.com's API is geo-blocked in the US (HTTP 451). This
+> tool defaults to **Coinbase**, which works in the US and returns real
+> 1-minute candles — so it runs out of the box. `--source` lets you force
+> `coinbase`, `binanceus`, `binance`, `ccxt`, or `coingecko`.
 
 ## Signals
 
@@ -108,7 +131,7 @@ Console + file logging are always on. Enable outbound channels by filling in the
 |---|---|---|
 | `symbols` | `["BTCUSDT"]` | symbols to watch |
 | `interval` | `1m` | candle timeframe |
-| `source` | `auto` | `auto` / `binance` / `ccxt` / `coingecko` |
+| `source` | `auto` | `auto` / `coinbase` / `binanceus` / `binance` / `ccxt` / `coingecko` |
 | `alert_interval` | `30` | seconds between refreshes |
 | `enabled_indicators` | `ema,rsi,bbands,macd,volume` | which signals to run |
 | `ema_fast/slow` | `12/26` | EMA periods |

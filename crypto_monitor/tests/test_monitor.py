@@ -17,7 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from crypto_monitor import backtest, indicators  # noqa: E402
 from crypto_monitor.alerts import AlertEngine, BEARISH, BULLISH  # noqa: E402
 from crypto_monitor.config import Config  # noqa: E402
-from crypto_monitor.data import _rows_to_df, split_symbol  # noqa: E402
+from crypto_monitor.data import (  # noqa: E402
+    CoinbaseFetcher, _rows_to_df, coinbase_normalize, split_symbol,
+)
 from crypto_monitor.indicators import IndicatorSet  # noqa: E402
 from crypto_monitor.notify import FileNotifier  # noqa: E402
 from crypto_monitor.sample import synthetic_ohlcv  # noqa: E402
@@ -57,6 +59,27 @@ def test_rows_to_df_parses_binance_klines():
     assert list(df.columns) == ["open", "high", "low", "close", "volume"]
     assert approx(df["close"].iloc[-1], 0.125)
     assert str(df.index.tz) == "UTC"
+
+
+def test_coinbase_normalize_and_product_mapping():
+    # Coinbase candle: [time(s), low, high, open, close, volume].
+    cb_rows = [
+        [1700000000, 42000.0, 42500.0, 42100.0, 42400.0, 12.5],
+        [1700000060, 42400.0, 42800.0, 42400.0, 42750.0, 9.1],
+    ]
+    df = _rows_to_df(coinbase_normalize(cb_rows), ts_unit="s")
+    last = df.iloc[-1]
+    assert approx(last["open"], 42400.0) and approx(last["close"], 42750.0)
+    assert approx(last["high"], 42800.0) and approx(last["low"], 42400.0)
+    assert approx(last["volume"], 9.1)
+    assert str(df.index.tz) == "UTC"
+
+    # BTCUSDT / BTCUSDC / BTCUSD all resolve to the liquid BTC-USD product.
+    cfg = Config.load(overrides={"symbols": ["BTCUSDT"]})
+    fetcher = CoinbaseFetcher(cfg)
+    assert fetcher._product("BTCUSDT") == "BTC-USD"
+    assert fetcher._product("ETHUSDC") == "ETH-USD"
+    assert fetcher._product("SOLUSD") == "SOL-USD"
 
 
 def test_ema_rsi_match_reference():
