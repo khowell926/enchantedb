@@ -28,6 +28,13 @@ CREATE TABLE IF NOT EXISTS picks (
     created_at    TEXT NOT NULL,
     graded_at     TEXT
 );
+
+CREATE TABLE IF NOT EXISTS crypto_alerts (
+    guild_id    INTEGER PRIMARY KEY,
+    channel_id  INTEGER NOT NULL,
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    updated_at  TEXT NOT NULL
+);
 """
 
 
@@ -132,3 +139,34 @@ def _american_to_multiplier(odds) -> float:
     if str(odds).strip().startswith("-"):
         return 100.0 / abs(value)
     return abs(value) / 100.0
+
+
+# --- Crypto alert subscriptions -------------------------------------------
+
+def set_crypto_alerts(guild_id: int, channel_id: int, enabled: bool) -> None:
+    """Enable/disable scheduled crypto alerts for a guild + target channel."""
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO crypto_alerts (guild_id, channel_id, enabled, updated_at) "
+            "VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(guild_id) DO UPDATE SET "
+            "channel_id = excluded.channel_id, "
+            "enabled = excluded.enabled, "
+            "updated_at = excluded.updated_at",
+            (guild_id, channel_id, 1 if enabled else 0, _now()),
+        )
+
+
+def get_crypto_alerts(guild_id: int):
+    with connect() as conn:
+        return conn.execute(
+            "SELECT * FROM crypto_alerts WHERE guild_id = ?", (guild_id,)
+        ).fetchone()
+
+
+def active_crypto_alerts() -> list:
+    """All guilds with alerts currently enabled (for the scheduled loop)."""
+    with connect() as conn:
+        return conn.execute(
+            "SELECT * FROM crypto_alerts WHERE enabled = 1"
+        ).fetchall()

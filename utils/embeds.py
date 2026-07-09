@@ -110,3 +110,108 @@ def intro_embed() -> discord.Embed:
     )
     _footer(embed)
     return embed
+
+
+# --- Crypto timing embeds --------------------------------------------------
+
+_CRYPTO_DISCLAIMER = (
+    "Estimates from recent price action — not financial advice. "
+    "Crypto is volatile; never stake more than you can lose."
+)
+
+
+def _signal_color(score: float) -> int:
+    if score >= 20:
+        return config.CRYPTO_UP_COLOR
+    if score <= -20:
+        return config.CRYPTO_DOWN_COLOR
+    return config.CRYPTO_NEUTRAL_COLOR
+
+
+def _signal_emoji(label: str) -> str:
+    return {
+        "STRONG BUY": "🟢🟢",
+        "BUY": "🟢",
+        "NEUTRAL": "⚪",
+        "SELL": "🔴",
+        "STRONG SELL": "🔴🔴",
+    }.get(label, "⚪")
+
+
+def crypto_signal_embed(symbol: str, interval: str, signal) -> discord.Embed:
+    """Render a directional timing signal for a coin."""
+    snap = signal.snapshot
+    embed = discord.Embed(
+        title=f"{_signal_emoji(signal.label)} {symbol} — {signal.label}",
+        description="\n".join(f"• {r}" for r in signal.reasons),
+        color=_signal_color(signal.score),
+    )
+    embed.add_field(name="Price", value=f"${snap['price']:,.2f}", inline=True)
+    embed.add_field(name="Signal", value=f"{signal.score:+.0f} / 100", inline=True)
+    embed.add_field(name="Timeframe", value=interval, inline=True)
+    embed.add_field(name="RSI(14)", value=f"{snap['rsi']:.0f}", inline=True)
+    embed.add_field(
+        name="EMA 9 / 21",
+        value=f"${snap['ema_fast']:,.0f} / ${snap['ema_slow']:,.0f}",
+        inline=True,
+    )
+    embed.add_field(
+        name="MACD hist", value=f"{snap['macd_hist']:+.2f}", inline=True
+    )
+    embed.set_footer(text=f"{config.BRAND_NAME} • {_CRYPTO_DISCLAIMER}")
+    return embed
+
+
+def crypto_strike_embed(
+    symbol: str,
+    spot: float,
+    strike: float,
+    minutes: float,
+    annual_vol: float,
+    edge,
+    market_prob: float | None,
+) -> discord.Embed:
+    """Render the fair-value probability for a Kalshi-style strike bet."""
+    side_up = strike <= spot
+    color = config.CRYPTO_UP_COLOR if edge.recommend == "YES" else (
+        config.CRYPTO_DOWN_COLOR if edge.recommend == "NO"
+        else config.CRYPTO_NEUTRAL_COLOR
+    )
+    hrs = minutes / 60
+    horizon = f"{minutes:.0f} min" if minutes < 90 else f"{hrs:.1f} h"
+    embed = discord.Embed(
+        title=f"🎯 {symbol} ≥ ${strike:,.0f} in {horizon}?",
+        color=color,
+    )
+    embed.add_field(name="Spot now", value=f"${spot:,.2f}", inline=True)
+    embed.add_field(name="Strike", value=f"${strike:,.0f}", inline=True)
+    embed.add_field(
+        name="Move needed",
+        value=f"{(strike / spot - 1) * 100:+.2f}%",
+        inline=True,
+    )
+    embed.add_field(
+        name="Fair chance (YES)",
+        value=f"**{edge.model_prob * 100:.0f}%**",
+        inline=True,
+    )
+    if market_prob is not None:
+        embed.add_field(
+            name="Market says", value=f"{market_prob * 100:.0f}%", inline=True
+        )
+        embed.add_field(
+            name="Edge", value=f"{edge.ev_per_dollar * 100:+.1f}% EV", inline=True
+        )
+        verdict = {
+            "YES": "✅ **Value on YES** (above)",
+            "NO": "✅ **Value on NO** (below)",
+            "PASS": "🟰 No edge — pass",
+        }[edge.recommend]
+        embed.add_field(name="Verdict", value=verdict, inline=False)
+    embed.add_field(
+        name="Annualized volatility",
+        value=f"{annual_vol * 100:.0f}%",
+        inline=True,
+    )
+    embed.set_footer(text=f"{config.BRAND_NAME} • {_CRYPTO_DISCLAIMER}")
+    return embed
