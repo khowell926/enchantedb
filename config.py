@@ -45,6 +45,9 @@ SERVER_STRUCTURE = {
         ("announcements", "news"),
         ("support", "text"),
     ],
+    "📈 Crypto": [
+        ("crypto-signals", "text"),
+    ],
     "💬 Text Channels": [
         ("general", "text"),
         ("vip-only", "text"),
@@ -61,3 +64,22 @@ CH_VIP_PICKS = "vip-only"
 CH_WINS_LOSSES = "wins-losses"
 CH_INTRO = "discord-intro"
 CH_ANNOUNCEMENTS = "announcements"
+CH_CRYPTO = "crypto-signals"
+
+# --- Crypto timing engine --------------------------------------------------
+CRYPTO_UP_COLOR = 0x3BA55D       # green — bullish / BUY / above strike
+CRYPTO_DOWN_COLOR = 0xED4245     # red — bearish / SELL / below strike
+CRYPTO_NEUTRAL_COLOR = 0x747F8D  # grey — no clear edge
+
+# Default coins watched by the scheduled alert loop.
+CRYPTO_WATCH = [s.strip().upper() for s in
+                os.getenv("CRYPTO_WATCH", "BTC,ETH,SOL").split(",") if s.strip()]
+# How often the alert loop checks the tape (minutes).
+CRYPTO_ALERT_INTERVAL_MIN = int(os.getenv("CRYPTO_ALERT_INTERVAL_MIN", "15"))
+# Only alert when |signal score| clears this (0-100).
+CRYPTO_ALERT_MIN_SCORE = int(os.getenv("CRYPTO_ALERT_MIN_SCORE", "45"))
+# Candle interval + lookback used for indicators/volatility.
+CRYPTO_INTERVAL = os.getenv("CRYPTO_INTERVAL", "1h")
+CRYPTO_LOOKBACK = int(os.getenv("CRYPTO_LOOKBACK", "150"))
+# Minimum modelled edge (per $1) before a strike bet is flagged as value.
+CRYPTO_EDGE_THRESHOLD = float(os.getenv("CRYPTO_EDGE_THRESHOLD", "0.05"))

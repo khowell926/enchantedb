@@ -13,7 +13,8 @@ grades them, and keeps a transparent, tracked win/loss record (the **DB** in
 
 - **`/setup`** — one command builds the full server: roles (`Capper`, `VIP`,
   `Member`), categories, and channels (`free-picks`, `vip-only`, `analysis`,
-  `wins-losses`, `announcements`, `support`, `general`, `discord-intro`, voice).
+  `wins-losses`, `announcements`, `support`, `crypto-signals`, `general`,
+  `discord-intro`, voice).
   `vip-only` is automatically locked to the VIP role. Idempotent — safe to re-run.
 - **`/pick`** — post a single pick (matchup, selection, odds, units, optional
   profit boost) to `#free-picks` or `#vip-only`.
@@ -25,6 +26,49 @@ grades them, and keeps a transparent, tracked win/loss record (the **DB** in
   boost-aware).
 - **Auto-welcome** — new members get the `Member` role and a greeting in
   `#discord-intro`.
+
+## Crypto price-timing engine 📈
+
+Members play the Cash App / Kalshi **hourly BTC markets** ("BTC price at 6am ≥
+$62,800 — Yes @ 42%"). The bot ships a self-contained toolkit for timing those
+moves and pricing those bets, backed by **live Coinbase data** (no API key).
+
+- **`/price BTC`** — live price, 24h change, and a one-line timing read.
+- **`/signal BTC [interval]`** — full **BUY / SELL / NEUTRAL** score
+  (`-100…+100`) with the reasons behind it, blending RSI, EMA 9/21 trend, MACD
+  momentum, and Bollinger stretch. Mean-reversion weighted at the extremes:
+  it fades blow-off tops and leans into capitulation.
+- **`/strike BTC strike:62800 minutes:60 market_pct:42`** — the headline
+  feature. Given where BTC is *now* and its recent realized volatility, it
+  computes the **fair probability** of finishing above the strike (zero-drift
+  geometric-Brownian-motion model) and compares it to the market's quoted odds
+  to flag **+EV value on YES / NO** — or tells you to **pass**.
+- **`/cryptoalerts on`** — staff toggle. A scheduler watches `CRYPTO_WATCH`
+  coins and posts to **`#crypto-signals`** whenever one flashes a strong signal
+  (de-duplicated so it only pings on a *change* of state).
+
+> ⚠️ **Not financial advice.** No tool can predict crypto — these are
+> statistical estimates from recent price action. The edge comes from spotting
+> when the *market's* price disagrees with a volatility-based fair value, not
+> from a crystal ball. Never stake more than you can lose.
+
+All the maths lives in the dependency-light `crypto/` package and is unit-tested
+offline (`python tests/test_crypto.py`).
+
+### Standalone terminal monitor — `crypto_monitor/`
+
+For traders who want live **30-second scalping alerts** outside Discord, the repo
+also ships a self-contained CLI tool: real-time EMA/RSI/Bollinger/MACD/volume
+alerts with a colored terminal dashboard, file logging, backtesting, optional
+Discord/Telegram/email push, and a bonus Streamlit web UI. It pulls candles from
+Binance (CCXT/CoinGecko fallback) and runs independently of the bot.
+
+```bash
+python -m crypto_monitor --symbols BTCUSDT ETHUSDT --interval 1m
+python -m crypto_monitor --backtest --synthetic      # offline demo
+```
+
+See [`crypto_monitor/README.md`](crypto_monitor/README.md) for full docs.
 
 ## Setup
 
@@ -66,13 +110,19 @@ during development (global sync can take up to an hour).
 ## Project layout
 
 ```
-bot.py              # entrypoint, loads cogs, syncs slash commands
-config.py           # branding, roles, and the server structure /setup builds
-database.py         # SQLite persistence + record/units math
-utils/embeds.py     # betting-slip + record embeds
-cogs/server_setup.py# /setup
-cogs/picks.py       # /pick /parlay /grade /record
-cogs/welcome.py     # member join handling
+bot.py               # entrypoint, loads cogs, syncs slash commands
+config.py            # branding, roles, server structure, crypto settings
+database.py          # SQLite persistence + record/units math + alert subs
+utils/embeds.py      # betting-slip, record, and crypto embeds
+cogs/server_setup.py # /setup
+cogs/picks.py        # /pick /parlay /grade /record
+cogs/welcome.py      # member join handling
+cogs/crypto.py       # /price /signal /strike /cryptoalerts + alert loop
+crypto/indicators.py # RSI, EMA, MACD, Bollinger, realized volatility
+crypto/signals.py    # composite BUY/SELL timing score
+crypto/probability.py# strike fair-value + edge (GBM model)
+crypto/market_data.py# live Coinbase price/candle fetching
+tests/test_crypto.py # offline unit tests for the engine
 ```
 
 ## Notes
