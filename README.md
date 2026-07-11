@@ -25,6 +25,12 @@ grades them, and keeps a transparent, tracked win/loss record (the **DB** in
   boost-aware).
 - **Auto-welcome** — new members get the `Member` role and a greeting in
   `#discord-intro`.
+- **Concierge** — a chat agent that engages interested members (in DMs, on a
+  mention, or when it sees growth intent like *"how much is VIP?"* / *"how do I
+  join?"*), answers conversationally, and steers them to your VIP join link with
+  a one-tap button. `/join` posts the call-to-action on demand. A per-user
+  cooldown keeps it helpful rather than spammy; set the destination with
+  `JOIN_LINK` in `.env`.
 
 ## Setup
 
@@ -73,6 +79,7 @@ utils/embeds.py     # betting-slip + record embeds
 cogs/server_setup.py# /setup
 cogs/picks.py       # /pick /parlay /grade /record
 cogs/welcome.py     # member join handling
+cogs/concierge.py   # /join + chat agent that steers members to the VIP link
 ```
 
 ## Notes

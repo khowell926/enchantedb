@@ -61,3 +61,14 @@ CH_VIP_PICKS = "vip-only"
 CH_WINS_LOSSES = "wins-losses"
 CH_INTRO = "discord-intro"
 CH_ANNOUNCEMENTS = "announcements"
+
+# --- Concierge / growth ----------------------------------------------------
+# The call-to-action link the concierge steers interested members toward
+# (your VIP signup / checkout / Whop page). Override in .env with JOIN_LINK.
+JOIN_LINK = os.getenv("JOIN_LINK", "https://example.com/lentix-vip")
+# Minimum seconds before the concierge will nudge the same user again, so it
+# stays helpful instead of spammy.
+CONCIERGE_COOLDOWN = int(os.getenv("CONCIERGE_COOLDOWN", "180"))
+# When True the concierge may reply to growth-intent keywords in public
+# channels. When False it only responds to direct mentions and DMs.
+CONCIERGE_PUBLIC_REPLIES = os.getenv("CONCIERGE_PUBLIC_REPLIES", "true").lower() != "false"

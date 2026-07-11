@@ -79,6 +79,28 @@ def record_embed(stats: dict) -> discord.Embed:
     return embed
 
 
+def join_embed() -> discord.Embed:
+    """Call-to-action embed the concierge uses to steer members to VIP."""
+    embed = discord.Embed(
+        title=f"💎 Go VIP with {config.BRAND_NAME}",
+        description=(
+            "Ready to level up? VIP members get:\n"
+            "• Premium picks **48 hours early**\n"
+            "• Live injury & line-movement updates\n"
+            "• Full access to **#vip-only**\n\n"
+            f"Tap the button below to join. *{config.TAGLINE}*"
+        ),
+        color=config.BRAND_COLOR,
+    )
+    embed.add_field(
+        name="📊 Proof first",
+        value=f"Every pick is tracked — check #{config.CH_WINS_LOSSES} before you decide.",
+        inline=False,
+    )
+    embed.set_footer(text=f"{config.BRAND_NAME} • 18+ • Please bet responsibly.")
+    return embed
+
+
 def intro_embed() -> discord.Embed:
     embed = discord.Embed(
         title=f"Welcome to {config.SERVER_NAME} 🎉",

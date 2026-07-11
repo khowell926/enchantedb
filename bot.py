@@ -20,6 +20,7 @@ INITIAL_COGS = (
     "cogs.server_setup",
     "cogs.picks",
     "cogs.welcome",
+    "cogs.concierge",
 )
 
 
